@@ -163,7 +163,7 @@ urllib3==2.8.0
     #   botocore
 uvicorn==0.54.0
     # via mcp
-watchdog==6.0.0
+watchdog==7.1.1
     # via strands-agents
 wrapt==2.5.2
     # via
