@@ -2,6 +2,18 @@
 
 **Keep volunteer shifts covered, so coordinators can focus on their community.**
 
+## Try rules mode with Python only
+
+From the repository root, run this with Python 3.12 and system time zone data (or the Python `tzdata` package). No Node, AWS credentials or model calls are needed.
+
+```sh
+python -m server.rules_demo
+```
+
+Expect a draft for Maya for Saturday food distribution. The preview uses a fresh fictional roster, sends nothing and discards its temporary database when it exits.
+
+**Prefer the dashboard?** [Run Kind locally](#run-locally). In a fresh workspace, choose **Saturday food distribution**, keep **Rules mode · no AI calls** selected and click **Prepare invitation**. You should see a draft for Maya. Nothing is sent. [Continue the sample workflow](#try-the-complete-workflow) to review the draft and see how accepting the invitation fills the shift.
+
 **Narrated demo:** [Watch Kind on YouTube](https://www.youtube.com/watch?v=XjpDlKANTAY). This three minute recording shows the actual deployed workflow with Amazon Polly Matthew narration and captions.
 
 Kind is a volunteer coordination app with a single fictional sample workspace that you can run, inspect and adapt. Try the complete workflow locally without an AWS account, or connect Strands Agents and Amazon Bedrock to prepare invitation drafts. It was built for the **Good Neighbor Agents** track of the Agents for Humans Hackathon.
@@ -25,7 +37,7 @@ Kind is a volunteer coordination app with a single fictional sample workspace th
 
 ## Run locally
 
-Use the CI-verified setup: **Python 3.12**, **Node.js 24.19.0 or newer within Node 24**, and **pnpm 11.19.0**. Check `python --version`, `node --version` and `pnpm --version`; if needed, install the pinned package manager with `npm install --global pnpm@11.19.0`. The constrained Python setup uses Strands 1.64.0. Other runtime versions are not established by these verification results.
+Use the CI-verified setup: **Python 3.12**, **Node.js 24.19.0 or newer within Node 24**, and **pnpm 11.19.0**. Check `python --version`, `node --version` and `pnpm --version`; if needed, install the pinned package manager with `npm install --global pnpm@11.19.0`. The constrained Python setup uses Strands 1.65.0. Other runtime versions are not established by these verification results.
 
 Clone the repository (Git is required for this option):
 
