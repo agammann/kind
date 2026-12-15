@@ -17,7 +17,7 @@ def main():
         print(result['summary'])
         if result['invitation']:
             print('Draft only (nothing sent):', result['invitation']['message'])
-            print('Follow "Run locally" in README.md to start the dashboard. Prepare a new draft there to try approval.')
+            print('For approval, see "Run locally" in README.md and draft again in the dashboard.')
             print('https://github.com/agammann/kind#try-the-complete-workflow')
 
 
