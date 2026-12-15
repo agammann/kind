@@ -63,25 +63,38 @@ class Store:
     def __init__(self, path: str | None = None):
         self.path = path or os.getenv('KIND_DB_PATH', 'data/kind.sqlite3')
         Path(self.path).parent.mkdir(parents=True, exist_ok=True)
-        with self.connect() as conn:
+        with self._connection() as conn:
             conn.execute('CREATE TABLE IF NOT EXISTS workspace (id INTEGER PRIMARY KEY CHECK(id=1), document TEXT NOT NULL)')
             conn.execute('INSERT OR IGNORE INTO workspace VALUES (1, ?)', (json.dumps(seed_state()),))
 
     def connect(self):
         conn = sqlite3.connect(self.path, timeout=15)
-        conn.execute('PRAGMA journal_mode=WAL')
+        try:
+            conn.execute('PRAGMA journal_mode=WAL')
+        except BaseException:
+            conn.close()
+            raise
         return conn
 
     @contextmanager
+    def _connection(self):
+        conn = self.connect()
+        try:
+            with conn:
+                yield conn
+        finally:
+            conn.close()
+
+    @contextmanager
     def transaction(self):
-        with self.connect() as conn:
+        with self._connection() as conn:
             conn.execute('BEGIN IMMEDIATE')
             state = json.loads(conn.execute('SELECT document FROM workspace WHERE id=1').fetchone()[0])
             yield state
             conn.execute('UPDATE workspace SET document=? WHERE id=1', (json.dumps(state),))
 
     def read(self):
-        with self.connect() as conn:
+        with self._connection() as conn:
             return json.loads(conn.execute('SELECT document FROM workspace WHERE id=1').fetchone()[0])
 
     def restart_sample(self):
