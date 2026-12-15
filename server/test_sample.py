@@ -49,3 +49,13 @@ def test_restart_requires_session_explicit_body_and_same_origin(store, monkeypat
         assert client.post('/api/sample/restart',json={'confirm':'restart fictional sample'},headers={'Origin':'https://evil.example'}).status_code==403
         response=client.post('/api/sample/restart',json={'confirm':'restart fictional sample'})
         assert response.status_code==200, response.text
+
+
+def test_rules_demo_points_to_the_local_approval_walkthrough(capsys):
+    from .rules_demo import main
+
+    main()
+    output = capsys.readouterr().out
+    assert 'Draft only (nothing sent): Hi Maya' in output
+    assert 'Run locally' in output
+    assert output.splitlines()[-1] == 'https://github.com/agammann/kind#try-the-complete-workflow'

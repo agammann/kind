@@ -79,7 +79,7 @@ For frontend development, keep the Python server running and use `pnpm dev` in a
 
 ## Try the complete workflow
 
-1. Select **Saturday food distribution**.
+1. Keep **Saturday food distribution** selected, or select it if another shift is active.
 2. Keep **Rules mode · no AI calls** selected, then click **Prepare invitation**.
 3. Review/edit the invitation and click **Approve invitation**.
 4. Open **Response page**, then choose **I can help**.
