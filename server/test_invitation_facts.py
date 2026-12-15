@@ -2,6 +2,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import pytest
+from . import store as store_module
 from .agent import default_message, prepare
 from .test_workflow import store
 
@@ -13,6 +14,23 @@ from .test_workflow import store
 def test_invitation_uses_local_clock_and_dst(start,end,expected):
     shift={'start':start,'end':end,'title':'Pantry preparation','location':'Riverbend'}
     assert expected in default_message(shift,'Maya Chen','America/Los_Angeles')
+
+
+@pytest.mark.parametrize('start,end,expected',[
+    ('2027-11-07T08:30:00+00:00','2027-11-07T09:30:00+00:00',
+     'Sunday, November 07 from 01:30 AM PDT to 01:30 AM PST'),
+    ('2027-01-14T07:30:00+00:00','2027-01-14T09:30:00+00:00',
+     'Wednesday, January 13 from 11:30 PM to 01:30 AM PST on Thursday, January 14'),
+])
+def test_rules_draft_labels_clock_changes_and_overnight_shifts(store,monkeypatch,start,end,expected):
+    monkeypatch.setattr(store_module,'utcnow',lambda: datetime.fromisoformat('2026-12-01T00:00:00+00:00'))
+    with store.transaction() as state:
+        state['shifts'][0].update(start=start,end=end)
+        state['volunteers'][0]['availability']=[{'start':start,'end':end}]
+    invitation=prepare(store,'s1','rules')['invitation']
+    assert expected in invitation['message']
+    assert invitation['status']=='draft'
+    assert store.read()['invitations']==[invitation]
 
 
 def test_agent_draft_uses_authoritative_shift_not_model_prose(store,monkeypatch):

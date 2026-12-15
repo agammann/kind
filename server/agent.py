@@ -9,8 +9,12 @@ from .store import Store, WorkflowError
 def default_message(shift, name, timezone):
     start=datetime.fromisoformat(shift['start']).astimezone(ZoneInfo(timezone))
     end=datetime.fromisoformat(shift['end']).astimezone(ZoneInfo(timezone))
+    start_label=start.strftime('%I:%M %p %Z' if start.tzname()!=end.tzname() else '%I:%M %p')
+    end_label=end.strftime('%I:%M %p %Z')
+    if start.date()!=end.date():
+        end_label+=end.strftime(' on %A, %B %d')
     return (f"Hi {name.split()[0]}, would you be available to help with {shift['title']} "
-            f"on {start.strftime('%A, %B %d')} from {start.strftime('%I:%M %p')} to {end.strftime('%I:%M %p %Z')} "
+            f"on {start.strftime('%A, %B %d')} from {start_label} to {end_label} "
             f"at {shift['location']}? Please accept only if the full shift works for you. "
             "It's completely fine to decline. Thank you for supporting our community!")
 
