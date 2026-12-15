@@ -27,7 +27,7 @@ function Coordinator(){
  useEffect(()=>{if(!workspace)return;const interval=setInterval(()=>void reload().catch(()=>{}),10000);return()=>clearInterval(interval);},[!!workspace,reload]);
  useEffect(()=>{if(!workspace)return;let active=true;api<Candidates>(`/shifts/${selected}/candidates`).then(data=>{if(active)setCandidates(data);}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[selected,workspace]);
  const run=async(label:string,task:()=>Promise<void>)=>{setBusy(label);setError('');setNotice('');try{await task();}catch(e){setError((e as Error).message);if(e instanceof ApiError&&e.status===401){setWorkspace(null);setNeedsLogin(true);}}finally{setBusy('');}};
- const choose=(id:string)=>{setSelected(id);setCandidates(null);setResult(null);};
+ const choose=(id:string)=>{if(id===selected)return;setSelected(id);setCandidates(null);setResult(null);};
  const openReview=(inv:Invitation)=>{setReview(inv);setMessage(inv.message);};
  const prepare=()=>run('prepare',async()=>{const data=await api<Preparation>(`/shifts/${selected}/prepare`,{mode});setResult(data);await reload();if(data.invitation)openReview(data.invitation);});
  const approve=()=>run('approve',async()=>{if(!review)return;await api(`/invitations/${review.id}/approve`,{message});setReview(null);setResult(null);setNotice('Invitation approved. Open the volunteer response link below to try accepting or declining.');await reload();});
