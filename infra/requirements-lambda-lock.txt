@@ -131,7 +131,7 @@ starlette==1.10.0
     #   fastapi
     #   mcp
     #   sse-starlette
-strands-agents==1.67.0
+strands-agents==1.69.0
     # via -r infra/requirements-lambda.txt
 typing-extensions==4.16.0
     # via
