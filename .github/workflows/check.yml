@@ -64,3 +64,13 @@ jobs:
             --mount "type=bind,source=$GITHUB_WORKSPACE/server/test_strands_contract.py,target=/tmp/strands-contract.py,readonly" \
             public.ecr.aws/lambda/python:3.12@sha256:9244da11430d6f8cc4f52849e03ccd50dbffa29d6d8c83d278d0dd0e9f79accc \
             /tmp/smoke.py /tmp/kind-lambda.zip /tmp/strands-contract.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: kind-lambda
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
+          path: |
+            ${{ runner.temp }}/kind-lambda.zip
+            ${{ runner.temp }}/kind-lambda.manifest.json
