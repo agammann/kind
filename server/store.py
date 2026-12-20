@@ -177,7 +177,10 @@ class Store:
         if not message.strip() or len(message)>2000: raise WorkflowError('Invitation must contain 1–2,000 characters.',422)
         with self.transaction() as state:
             invitation=self.find(state,'invitations',invitation_id)
-            if invitation['status']=='pending': return invitation
+            if invitation['status']=='pending':
+                if message.strip()!=invitation['message']:
+                    raise WorkflowError('This invitation was already approved with different text. Cancel it and prepare a new invitation to change the message.')
+                return invitation
             if invitation['status']!='draft': raise WorkflowError('Only a draft invitation can be approved.')
             shift=self.find(state,'shifts',invitation['shift_id'])
             volunteer=self.find(state,'volunteers',invitation['volunteer_id'])

@@ -31,7 +31,8 @@ Kind is a volunteer coordination app with a single fictional sample workspace th
 - Invitation wording formatted from saved shift facts, with local time and daylight saving conversion handled by the server. The model selects an eligible volunteer and stages the draft; the coordinator can edit its text.
 - Human review and editing before an invitation becomes an active response link.
 - A volunteer page with accept/decline actions. Acceptance atomically updates the roster, with current eligibility and remaining capacity rechecked.
-- Idempotent repeat approvals/responses, expired and revoked links, and competing acceptances handled without overfilling.
+- Repeat approvals with the same message reuse the pending link. Different text returns HTTP 409. To change it, cancel the invitation and prepare a new draft.
+- Idempotent repeat responses, expired and revoked links, and competing acceptances handled without overfilling.
 
 **Approval does not send email or SMS.** It creates an in-app response link. Hosted links work over HTTPS; local links work only where the local server is accessible. No messaging service is configured.
 

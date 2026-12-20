@@ -95,7 +95,10 @@ def test_dynamodb_stale_acceptance_is_rejected(store, monkeypatch):
 
 def test_repeated_approval_and_acceptance_are_idempotent(store):
     inv=pending(store)
-    assert store.approve(inv['id'],'different')['token']==inv['token']
+    before=store.read()
+    assert store.approve(inv['id'],inv['message'])==inv
+    assert store.approve(inv['id'],f"  {inv['message']}  ")==inv
+    assert store.read()==before
     store.respond(inv['token'],'accepted')
     store.respond(inv['token'],'accepted')
     assert len(store.read()['shifts'][0]['assigned'])==2
@@ -137,7 +140,11 @@ def test_api_coordinator_boundary_and_public_response(store, monkeypatch):
             inv_id=response.json()['invitation']['id']
             assert volunteer.post(f'/api/invitations/{inv_id}/approve',json={'message':'Hi'}).status_code==401
             inv=owner.post(f'/api/invitations/{inv_id}/approve',json={'message':'Hi'}).json()
+            conflict=owner.post(f'/api/invitations/{inv_id}/approve',json={'message':'Meet at the side entrance.'})
+            assert conflict.status_code==409
+            assert 'already approved' in conflict.json()['detail']
             public=volunteer.get('/api/volunteer/'+inv['token']).json()
+            assert public['message']=='Hi' and public['status']=='pending'
             assert 'volunteers' not in public and 'assigned' not in public['shift']
             assert volunteer.post('/api/volunteer/'+inv['token']+'/respond',json={'decision':'accepted'}).status_code==200
             assert owner.get('/api/workspace').json()['shifts'][0]['assigned']==['v3','v1']
