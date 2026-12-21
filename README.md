@@ -2,6 +2,10 @@
 
 The fictional Saturday food distribution shift has **one volunteer for two places**. A coordinator approves Maya Chen’s invitation. When she accepts, [the roster shows 2 of 2 places filled](docs/verification.md#earlier-local-and-live-model-checks).
 
+**[Fill the Saturday shift](https://project-demos.alx21.chatgpt.site/kind/)** · [Demo source](https://github.com/agammann/kind/blob/main/docs/try-it.html)
+
+Try the invitation and acceptance steps locally in your browser. No coordinator code is needed and no messages are sent.
+
 ## Try rules mode with Python only
 
 From the repository root, run this with Python 3.12 and system time zone data (or the Python `tzdata` package). No Node, AWS credentials or model calls are needed.

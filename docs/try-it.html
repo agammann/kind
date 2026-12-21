@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Kind · Saturday food distribution</title>
+<style>
+:root {
+  --blue: #234bd8;
+  --ink: #172647;
+  --muted: #556583;
+  --line: #dce3ef;
+  --green: #11744b;
+}
+* { box-sizing: border-box }
+body { margin: 0; background: #f6f8fc; color: var(--ink); font: 16px/1.5 Arial, sans-serif }
+header { background: white; border-bottom: 1px solid var(--line) }
+main, nav { width: min(1020px, 91%); margin: auto }
+nav, .row, .person, footer, .actions, .facts { display: flex; align-items: center; gap: 14px }
+nav { min-height: 78px }
+nav strong { color: var(--blue); font-size: 38px; letter-spacing: -2px }
+nav a { margin-left: auto }
+a { color: var(--blue); text-underline-offset: 4px }
+button, textarea { font: inherit; color: inherit }
+button {
+  cursor: pointer;
+  border: 1px solid #c5cfe1;
+  background: white;
+  min-height: 44px;
+  padding: 0 18px;
+  font-weight: bold;
+  border-radius: 10px;
+}
+button:hover { background: #edf2ff }
+button.primary { color: white; border-color: var(--blue); background: var(--blue); min-height: 50px; flex: 1 }
+button.primary:hover { background: #1637ad }
+:focus-visible { outline: 3px solid #526cef; outline-offset: 3px }
+h1, h2, p { margin: 0 }
+h1 { font-size: clamp(32px, 4vw, 44px); line-height: 1.12; letter-spacing: -.045em }
+h2 { font-size: 22px; line-height: 1.25; letter-spacing: -.03em }
+.row, footer { justify-content: space-between }
+small, .meta, .badge, footer, .hint { font-size: 14px; color: var(--muted) }
+.banner {
+  background: #e5edff;
+  border-radius: 22px;
+  position: relative;
+  padding: 40px 32px;
+  margin: 36px 0 24px;
+  overflow: hidden;
+}
+.art { position: absolute; bottom: 0; right: 2%; width: 25%; max-height: 100% }
+.facts { max-width: 72%; margin-top: 18px; flex-wrap: wrap; color: #354971 }
+.facts span { display: flex; align-items: center; gap: 7px }
+.facts svg { width: 20px; height: 20px; color: var(--blue) }
+.workspace { display: grid; grid-template-columns: 2fr 3fr; gap: 24px; align-items: start }
+section { min-width: 0; padding: 30px; background: white; border: 1px solid var(--line); border-radius: 20px }
+#coverage { font-size: 22px; color: var(--blue); font-weight: bold }
+.meter { display: flex; margin: 18px 0 22px; gap: 6px }
+.meter i { flex: 1; height: 9px; border-radius: 5px; background: var(--blue) }
+.meter i + i { background: #e5eaf4 }
+.covered .meter i { background: var(--green) }
+.covered #coverage { color: var(--green) }
+.person { gap: 12px }
+.slot { padding: 14px 0 }
+.slot + .slot { border-top: 1px solid var(--line) }
+.avatar {
+  background: #ffe5cc;
+  color: #85411a;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  font-size: 15px;
+  font-weight: bold;
+  flex: none;
+}
+.open { background: #f6f8fc; border: 1.5px dashed #8999b6; color: var(--muted) }
+.invitee { color: #2e47b5; background: #e2eaff }
+.slot small { color: var(--green); margin-left: auto; font-weight: bold }
+.slot .open ~ small { color: var(--muted) }
+.hint { margin-top: 12px }
+.badge { background: #eff3ff; padding: 5px 12px; border-radius: 20px; color: #2345bd; font-weight: bold }
+.badge.done { color: var(--green); background: #e3f7ee }
+#contact { margin: 24px 0 18px }
+#contact strong { font-size: 18px }
+small { display: block }
+#edit { margin-left: auto; border: 0; color: var(--blue); padding: 0 10px }
+#message, textarea {
+  width: 100%;
+  padding: 18px;
+  background: #f5f7fb;
+  border-radius: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+textarea { resize: vertical; border: 1px solid #7185ac; background: white }
+#error { color: #ab2838 }
+#reply { margin-top: 16px; font-weight: bold }
+.actions { margin-top: 22px; gap: 10px }
+footer { flex-wrap: wrap; padding: 24px 2px; gap: 8px }
+[hidden] { display: none }
+@media(max-width: 940px) {
+  .art { width: 18%; right: 0 }
+  .facts { max-width: 80% }
+  .workspace { gap: 14px }
+  section { padding: 20px }
+  .banner { padding: 30px 22px }
+  .slot small { font-weight: normal }
+}
+@media(max-width: 790px) {
+  main, nav { width: min(94%, 560px) }
+  nav { min-height: 62px }
+  nav strong { font-size: 32px }
+  nav .meta { display: none }
+  .banner { padding: 16px; margin: 14px 0 12px; border-radius: 16px }
+  h1 { max-width: 67%; font-size: 27px }
+  .art { width: 30%; top: 0; right: 1% }
+  .facts { max-width: none; margin-top: 12px; gap: 4px; display: grid; font-size: 14px }
+  .facts svg { width: 16px; height: 16px }
+  .workspace { display: block }
+  section { padding: 16px; border-radius: 16px }
+  h2, #coverage { font-size: 19px }
+  #roster { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; margin-bottom: 12px }
+  #roster .row, .meter { grid-column: span 2 }
+  .meter { margin: 9px 0 12px }
+  .meter i { height: 6px }
+  .slot { gap: 6px; padding: 0; font-size: 15px }
+  .slot + .slot { border: none }
+  .slot small, #roster .hint { display: none }
+  .slot .avatar { width: 32px; height: 32px; font-size: 14px }
+  #contact { margin: 12px 0 }
+  #message, textarea { padding: 12px; line-height: 1.38 }
+  .actions { margin-top: 14px }
+  .actions button { padding: 0 12px }
+  footer { padding: 16px 6px }
+}
+@media(max-width: 380px) {
+  .art { display: none }
+  h1 { max-width: 100% }
+  .slot .avatar { display: none }
+  #contact { gap: 7px }
+  .badge { padding: 4px 7px }
+  .row { gap: 6px }
+}
+</style>
+</head>
+<body>
+<header>
+  <nav>
+    <strong>kind</strong><span class="meta">Riverbend Food Bank</span>
+    <a href="https://github.com/agammann/kind">GitHub</a>
+    <button id="reset">Reset</button>
+  </nav>
+</header>
+<main>
+  <div class="banner">
+    <h1>Saturday food distribution</h1>
+    <div class="facts">
+      <span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>
+        <span id="when"></span>
+      </span>
+      <span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22Q4 14 4 9a8 8 0 0 1 16 0q0 5-8 13Z"/><circle cx="12" cy="9" r="3"/></svg>
+        Riverbend Community Pantry
+      </span>
+    </div>
+    <svg class="art" viewBox="0 0 260 176" aria-hidden="true">
+      <circle cx="133" cy="126" r="112" fill="#d2dfff"/>
+      <g transform="rotate(-24 86 85)">
+        <rect x="66" y="4" width="40" height="132" rx="20" fill="#eda450"/>
+        <path d="M66 28l22 13-22-3m0 12 25 14-25-4m0 11 25 14-25-5" fill="#ffe2a5"/>
+      </g>
+      <path d="M154 98Q105 78 126 62Q90 23 136 35Q165 2 169 54Q164 66 154 98" fill="#458561"/>
+      <path d="M168 103Q142 61 166 49Q175 8 189 24Q222 11 206 49Q236 66 168 103" fill="#63ab76"/>
+      <path d="M146 92l-10-41m28 48 29-57m-17 31 23-9" fill="none" stroke="#245d4f" stroke-width="3"/>
+      <path d="M114 68q-8-29-24-22 6 19 24 22m0 0q-4-23 11-23" fill="#285e52" stroke="#285e52" stroke-width="4"/>
+      <path d="M114 67c-32-17-44 33-14 49h28c32-23 11-66-14-49" fill="#ed6954"/>
+      <circle cx="191" cy="89" r="20" fill="#ffba59"/>
+      <path d="M47 92h169l-7 84H53Z" fill="#3058d7"/>
+      <path d="M174 92h42l-7 84h-36Z" fill="#183aa9"/>
+      <path d="M34 90h140l-16 26H21Zm140 0h47l16 26h-47Z" fill="#6286ff"/>
+      <path d="M112 160C67 130 104 117 112 134C120 117 157 130 112 160" fill="white"/>
+      <path d="M26 50v18m-9-9h18m192-25v14m-7-7h14" stroke="#426be2" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="workspace">
+    <section id="roster" aria-labelledby="rosterTitle">
+      <div class="row"><h2 id="rosterTitle">Shift coverage</h2><span aria-live="polite" id="coverage"></span></div>
+      <div class="meter" aria-hidden="true"><i></i><i></i></div>
+      <div class="person slot"><span class="avatar" aria-hidden="true">AP</span><b>Aisha Patel</b><small>Confirmed</small></div>
+      <div class="person slot">
+        <span id="avatar" aria-hidden="true"></span><b id="seat"></b><small id="assigned"></small>
+      </div>
+      <p class="hint">Volunteers need food handling qualifications and availability for the full shift.</p>
+    </section>
+    <section aria-labelledby="stage">
+      <div class="row"><h2 id="stage" tabindex="-1" aria-describedby="status"></h2><span id="status" class="badge"></span></div>
+      <div class="person" id="contact">
+        <span class="avatar invitee" aria-hidden="true" id="initials"></span>
+        <div><strong id="name"></strong><small id="role"></small></div>
+        <button id="edit">Edit</button>
+      </div>
+      <p id="message"></p>
+      <textarea id="draft" rows="7" hidden aria-label="Edit fictional invitation" aria-describedby="error" spellcheck="false" autocomplete="off"></textarea>
+      <p role="alert" id="error"></p>
+      <p id="reply" aria-live="polite"></p>
+      <div class="actions">
+        <button class="primary" id="approve">Approve invitation</button>
+        <button class="primary" id="accept">Accept shift</button>
+        <button id="decline">Decline</button>
+        <button id="next" class="primary">Prepare Jordan’s invitation</button>
+      </div>
+      <p class="hint">Local simulation with fictional volunteers. Nothing is sent or saved.</p>
+    </section>
+  </div>
+  <footer>
+    <span>Rules mode sample · Pacific time · No AI calls</span>
+    <a href="https://github.com/agammann/kind/blob/e69137522c37d8bca61d745a81d11c1bcb0ec162/server/store.py#L41-L59">Sample roster</a>
+  </footer>
+</main>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+// Match seed_state's next Saturday in UTC and convert both times to Pacific.
+const start = new Date();
+start.setUTCDate(start.getUTCDate() + ((6 - start.getUTCDay() + 7) % 7 || 7));
+start.setUTCHours(16, 0, 0, 0);
+const end = new Date(start.getTime() + 3 * 3600000);
+const local = (date, options) => new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Los_Angeles", ...options
+}).format(date);
+const day = local(start, { month: "long", day: "2-digit" });
+const clock = { hour: "2-digit", minute: "2-digit" };
+const from = local(start, clock);
+const to = local(end, { ...clock, timeZoneName: "short" });
+el("when").textContent = day + " · " + from + " – " + to;
+
+// Only these two volunteers are eligible in the fresh rules fixture.
+const people = ["Maya Chen", "Jordan Ellis"];
+let person, state;
+function prepare(index) {
+  person = people[index];
+  const first = person.split(" ")[0];
+  el("name").textContent = person;
+  el("initials").textContent = person.split(" ").map(word => word[0]).join("");
+  el("draft").value = "Hi " + first + ", would you be available to help with Saturday food distribution "
+    + "on Saturday, " + day + " from " + from + " to " + to + " at Riverbend Community Pantry? "
+    + "Please accept only if the full shift works for you. It's completely fine to decline. "
+    + "Thank you for supporting our community!";
+  show("draft");
+}
+
+function show(step) {
+  state = step;
+  const draft = state === "draft";
+  const pending = state === "pending";
+  const filled = state === "accepted";
+  const again = state === "declined" && person === people[0];
+  el("roster").classList.toggle("covered", filled);
+  el("coverage").textContent = filled ? "2/2 filled" : "1/2 filled";
+  el("avatar").className = filled ? "avatar invitee" : "avatar open";
+  el("avatar").textContent = filled ? el("initials").textContent : "";
+  el("seat").textContent = filled ? person : "Open slot";
+  el("assigned").textContent = filled ? "Confirmed" : "Unfilled";
+  el("stage").textContent = draft ? "Review invitation" : pending ? "Volunteer response"
+    : filled ? "Shift covered" : "One slot open";
+  el("status").textContent = { draft: "Draft", pending: "Approved", accepted: "Accepted", declined: "Declined" }[step];
+  el("status").classList.toggle("done", filled);
+  el("role").textContent = draft ? "Eligible · Food handling" : pending ? "Respond as " + person.split(" ")[0] : "Volunteer";
+  el("message").textContent = el("draft").value.trim();
+  el("edit").hidden = el("approve").hidden = !draft;
+  el("message").hidden = !draft && !pending;
+  el("draft").hidden = true;
+  el("error").textContent = "";
+  el("accept").hidden = el("decline").hidden = !pending;
+  el("next").hidden = !again;
+  el("reply").textContent = draft ? "" : pending ? "Approval leaves the slot open until acceptance."
+    : filled ? person + " joined Aisha Patel on the roster."
+    : person + " declined. " + (again ? "Jordan Ellis is next in the sample." : "No eligible volunteers remain.");
+  el("reply").hidden = draft;
+  el("next").parentElement.hidden = !draft && !pending && !again;
+}
+
+el("edit").onclick = () => {
+  el("message").hidden = el("edit").hidden = true;
+  el("draft").hidden = false;
+  el("draft").focus();
+};
+el("approve").onclick = () => {
+  if (state !== "draft") return;
+  const text = el("draft").value;
+  if (!text.trim() || Array.from(text).length > 2000) {
+    el("error").textContent = "Enter a message of 1 to 2,000 characters.";
+    el("draft").focus();
+    return;
+  }
+  show("pending");
+  el("stage").focus();
+};
+function respond(decision) {
+  if (state !== "pending") return;
+  show(decision);
+  el("stage").focus();
+}
+el("accept").onclick = () => respond("accepted");
+el("decline").onclick = () => respond("declined");
+el("next").onclick = () => {
+  if (state === "declined" && person === people[0]) prepare(1);
+  el("stage").focus();
+};
+el("reset").onclick = () => prepare(0);
+prepare(0);
+</script>
+</body>
+</html>
+<!--
+MIT License
+
+Copyright (c) 2026 agammann
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
