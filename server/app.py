@@ -127,10 +127,18 @@ def create_app(store=None, *, auth=None, public_host=None, jobs=None):
         if not jobs: raise WorkflowError('Background jobs are not enabled locally.',404)
         return jobs.get(job_id)
 
-    class Approval(BaseModel): message: str=Field(min_length=1,max_length=2000)
+    class InvitationReview(BaseModel):
+        message: str = Field(min_length=1, max_length=2000)
+        # Message-only clients can still approve an original, unedited draft.
+        revision: int = Field(default=0, ge=0, strict=True)
+
+    @app.post('/api/invitations/{invitation_id}/draft',dependencies=[Depends(coordinator)])
+    def save_draft(invitation_id: str, body: InvitationReview):
+        return workspace.save_draft(invitation_id, body.message, body.revision)
 
     @app.post('/api/invitations/{invitation_id}/approve',dependencies=[Depends(coordinator)])
-    def approve(invitation_id:str,body:Approval): return workspace.approve(invitation_id,body.message)
+    def approve(invitation_id: str, body: InvitationReview):
+        return workspace.approve(invitation_id, body.message, body.revision)
 
     @app.post('/api/invitations/{invitation_id}/cancel',dependencies=[Depends(coordinator)])
     def cancel(invitation_id:str):

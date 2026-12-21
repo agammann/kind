@@ -52,6 +52,77 @@ def test_real_persistence_and_full_workflow(store):
     reopened=Store(store.path) if hasattr(store,'path') else type(store)(store.table_name)
     assert reopened.read()['shifts'][0]['assigned']==['v3','v1']
 
+def test_save_draft_requires_coordinator_and_valid_review(store):
+    draft = store.draft('s1', 'v1', 'Original')
+    path = f"/api/invitations/{draft['id']}/draft"
+    edit = {'message': 'Revised', 'revision': 0}
+    before = store.read()
+    with closing(TestClient(create_app(store))) as owner:
+        assert owner.post(path, json=edit).status_code == 401
+        owner.post('/api/session')
+        assert owner.post(path, json=edit, headers={'Origin': 'https://other.example'}).status_code == 403
+        for invalid in ({'message': '  '}, {'message': 'x' * 2001}, {'revision': -1}):
+            assert owner.post(path, json=edit | invalid).status_code == 422
+    assert store.read() == before
+
+def test_keep_draft_persists_only_the_reviewed_invitation(store):
+    store.draft('s1', 'v2', 'Same shift')
+    store.draft('s2', 'v1', 'Same volunteer')
+    maya = prepare(store, 's1', 'rules')['invitation']
+    expected = store.read()
+    path = f"/api/invitations/{maya['id']}"
+    message = 'Hi Maya!\nCan you help at the side entrance?'
+    edit = {'message': f'  {message}  ', 'revision': maya['revision']}
+    with closing(TestClient(create_app(store))) as owner:
+        owner.post('/api/session')
+        saved = owner.post(path + '/draft', json=edit)
+        assert saved.status_code == 200
+        assert saved.json() == maya | {'message': message, 'revision': 1}
+
+    reopened = Store(store.path) if hasattr(store, 'path') else type(store)(store.table_name)
+    expected['invitations'][-1] = saved.json()
+    assert reopened.read() == expected
+    with closing(TestClient(create_app(reopened))) as owner:
+        owner.post('/api/session')
+        assert owner.get('/api/workspace').json()['invitations'] == expected['invitations']
+        for action in ('draft', 'approve'):
+            stale = {'message': 'Older review', 'revision': 0}
+            assert owner.post(path + '/' + action, json=stale).status_code == 409
+        assert reopened.read() == expected
+        final = {'message': 'One last edit', 'revision': 1}
+        approved = owner.post(path + '/approve', json=final).json()
+        assert reopened.public_invitation(approved['token'])['message'] == final['message']
+        assert owner.post(path + '/approve', json=final).json() == approved
+        assert owner.post(path + '/draft', json=final).status_code == 409
+        assert reopened.read()['invitations'][-1] == approved
+
+def test_existing_unversioned_draft_can_be_edited_and_approved(store):
+    draft = store.draft('s1', 'v1', 'Original')
+    with store.transaction() as state:
+        del state['invitations'][0]['revision']
+    saved = store.save_draft(draft['id'], 'Edited', 0)
+    assert store.save_draft(draft['id'], 'Edited', saved['revision']) == saved
+    with pytest.raises(WorkflowError, match='draft changed'):
+        store.approve(draft['id'], 'Original')
+    approved = store.approve(draft['id'], saved['message'], saved['revision'])
+    assert store.public_invitation(approved['token'])['message'] == 'Edited'
+
+def test_save_draft_rechecks_current_status_and_eligibility(store):
+    draft = store.draft('s1', 'v1', 'Original')
+    with store.transaction() as state:
+        state['volunteers'][0]['opted_in'] = False
+    with pytest.raises(WorkflowError, match='Not accepting'):
+        store.save_draft(draft['id'], 'Edited', 0)
+    store.cancel_invitation(draft['id'])
+    with pytest.raises(WorkflowError, match='draft'):
+        store.save_draft(draft['id'], 'Edited', 0)
+    assert store.read()['invitations'] == [draft | {'status': 'cancelled'}]
+    store.restart_sample()
+    with pytest.raises(WorkflowError) as missing:
+        store.save_draft(draft['id'], 'Edited', 0)
+    assert missing.value.status == 404
+    assert store.read()['invitations'] == []
+
 def test_qualification_optout_and_contact_cap(store):
     candidates=store.candidates('s1')
     assert [v['id'] for v in candidates['eligible']]==['v1','v2']

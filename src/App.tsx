@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useState} from 'react';
+import {useCallback,useEffect,useRef,useState} from 'react';
 import {CalendarDays,Users,ClipboardList,Building2,ArrowRight,ChevronRight,Check,RefreshCw,Search,ExternalLink,Copy,Heart,ShieldCheck,UserMinus} from 'lucide-react';
 import {api,ApiError,dateLabel,timeRange} from './api';
 import {ActivityList,ApprovalNote,Avatar,Dialog,ShiftDetails,Status} from './components';
@@ -22,15 +22,38 @@ function Coordinator(){
  const [candidates,setCandidates]=useState<Candidates|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(''),[notice,setNotice]=useState('');
  const [mode,setMode]=useState<'rules'|'bedrock'>('rules'),[review,setReview]=useState<Invitation|null>(null),[message,setMessage]=useState('');
  const [result,setResult]=useState<Preparation|null>(null),[search,setSearch]=useState(''),[cancel,setCancel]=useState<{shift:Shift;id:string;name:string}|null>(null);
- const reload=useCallback(async()=>{const data=await api<Workspace>('/workspace');setWorkspace(data);return data;},[]);
+ const workspaceRequest=useRef(0);
+ const reload=useCallback(async()=>{
+  const request=++workspaceRequest.current;
+  const data=await api<Workspace>('/workspace');
+  if(request===workspaceRequest.current)setWorkspace(data);
+ },[]);
  useEffect(()=>{let active=true;api('/session',{}).then(()=>api<Workspace>('/workspace')).then(data=>{if(active)setWorkspace(data);}).catch(e=>{if(active){if(e instanceof ApiError&&e.status===401)setNeedsLogin(true);else setError(e.message);}});return()=>{active=false;};},[]);
  useEffect(()=>{if(!workspace)return;const interval=setInterval(()=>void reload().catch(()=>{}),10000);return()=>clearInterval(interval);},[!!workspace,reload]);
  useEffect(()=>{if(!workspace)return;let active=true;api<Candidates>(`/shifts/${selected}/candidates`).then(data=>{if(active)setCandidates(data);}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;};},[selected,workspace]);
  const run=async(label:string,task:()=>Promise<void>)=>{setBusy(label);setError('');setNotice('');try{await task();}catch(e){setError((e as Error).message);if(e instanceof ApiError&&e.status===401){setWorkspace(null);setNeedsLogin(true);}}finally{setBusy('');}};
  const choose=(id:string)=>{if(id===selected)return;setSelected(id);setCandidates(null);setResult(null);};
- const openReview=(inv:Invitation)=>{setReview(inv);setMessage(inv.message);};
+ const openReview=(inv:Invitation)=>{setError('');setReview(inv);setMessage(inv.message);};
  const prepare=()=>run('prepare',async()=>{const data=await api<Preparation>(`/shifts/${selected}/prepare`,{mode});setResult(data);await reload();if(data.invitation)openReview(data.invitation);});
- const approve=()=>run('approve',async()=>{if(!review)return;await api(`/invitations/${review.id}/approve`,{message});setReview(null);setResult(null);setNotice('Invitation approved. Open the volunteer response link below to try accepting or declining.');await reload();});
+ const submitReview=(action:'draft'|'approve')=>run(action,async()=>{
+  if(!review)return;
+  let saved:Invitation;
+  try{
+   saved=await api<Invitation>(`/invitations/${review.id}/${action}`,{message,revision:review.revision??0});
+  }catch(e){
+   if(e instanceof ApiError&&(e.status===404||e.status===409))await reload().catch(()=>{});
+   throw e;
+  }
+  // Ignore polls started before the write and update both review entry points.
+  workspaceRequest.current++;
+  setWorkspace(current=>current&&{...current,invitations:current.invitations.map(i=>i.id===saved.id?saved:i)});
+  setReview(null);
+  if(action==='approve'){
+   setResult(null);
+   setNotice('Invitation approved. Open the volunteer response link below to try accepting or declining.');
+   await reload();
+  }
+ });
  const copyLink=async(invitation:Invitation)=>{try{await navigator.clipboard.writeText(`${location.origin}/invite/${invitation.token}`);setNotice(workspace?.hosted?'Volunteer response link copied. Anyone with this link can respond to this invitation.':'Volunteer response link copied. It works on this computer while the local server is running.');}catch{setError('Clipboard access is unavailable. Open the response page and copy its address.');}};
  if(needsLogin)return <main className="login-page"><form className="login-card" onSubmit={e=>{e.preventDefault();void run('login',async()=>{await api('/session',{access_code:accessCode});await reload();setAccessCode('');setNeedsLogin(false);});}}><span className="wordmark">kind</span><h1>A little coordination.<br/>A lot of good.</h1><p>Open your coordinator workspace to keep your community covered.</p><label htmlFor="access-code">Coordinator access code</label><input id="access-code" type="password" autoComplete="current-password" autoFocus value={accessCode} onChange={e=>setAccessCode(e.target.value)} required maxLength={256}/>{error&&<p className="error" role="alert">{error}</p>}<button className="primary wide" disabled={!!busy}>{busy==='login'?'Opening workspace…':'Open workspace'}</button><p className="small-muted">Hackathon demo with fictional records. Volunteer response links open separately.</p></form></main>;
  if(!workspace)return <main className="loading"><span className="wordmark">kind</span><h1>Getting your community ready…</h1>{error?<p className="error" role="alert">{error}</p>:<p>Opening the sample workspace.</p>}</main>;
@@ -59,7 +82,12 @@ function Coordinator(){
  <footer className="app-footer"><span>Kind · A little coordination. A lot of good.</span><span>{workspace.hosted?'Hosted':'Local'} sample workspace · Times in Pacific</span><button className="text-button" disabled={!!busy} onClick={()=>setRestartSample(true)}>Restart sample</button>{workspace.hosted&&<button className="text-button" onClick={()=>void run('logout',async()=>{await api('/logout',{});setWorkspace(null);setNeedsLogin(true);})}>Sign out</button>}</footer>
  </main>
  {restartSample&&<Dialog title="Restart the sample workspace?" onClose={()=>{if(!busy)setRestartSample(false);}}><p>This replaces the shared fictional roster, invitations and activity with fresh future shifts. Existing sample response links will stop working. The daily AI allowance stays the same.</p>{error&&<p className="error" role="alert">{error}</p>}<div className="button-row"><button className="primary" disabled={!!busy} onClick={()=>void run('restart',async()=>{await api('/sample/restart',{confirm:'restart fictional sample'});setRestartSample(false);setReview(null);setCancel(null);setResult(null);setSelected('s1');setView('coverage');await reload();setNotice('Fresh sample shifts are ready. No model call was made.');})}>Restart fictional sample</button><button className="secondary" disabled={!!busy} onClick={()=>setRestartSample(false)}>Keep current workspace</button></div></Dialog>}
- {review&&<Dialog title="Review invitation" onClose={()=>{if(!busy)setReview(null);}}><div className="review-person"><Avatar name={nameOf(review.volunteer_id)}/><div><strong>{nameOf(review.volunteer_id)}</strong><p className="muted">{workspace.shifts.find(s=>s.id===review.shift_id)?.title}</p></div></div><label htmlFor="invitation-message">Your invitation</label><textarea id="invitation-message" rows={8} maxLength={2000} value={message} onChange={e=>setMessage(e.target.value)}/><p className="small-muted">Approval creates a response link for this volunteer. No email or text message will be sent.</p>{error&&<p className="error" role="alert">{error}</p>}<div className="button-row"><button className="primary" disabled={!!busy||!message.trim()} onClick={()=>void approve()}>{busy==='approve'?'Approving…':'Approve invitation'}</button><button className="secondary" disabled={!!busy} onClick={()=>setReview(null)}>Keep as draft</button></div><ApprovalNote/></Dialog>}
+ {review&&<Dialog title="Review invitation" onClose={()=>{if(!busy)setReview(null);}}><div className="review-person"><Avatar name={nameOf(review.volunteer_id)}/><div><strong>{nameOf(review.volunteer_id)}</strong><p className="muted">{workspace.shifts.find(s=>s.id===review.shift_id)?.title}</p></div></div><label htmlFor="invitation-message">Your invitation</label>
+ <textarea id="invitation-message" disabled={!!busy} rows={8} maxLength={2000} value={message} onChange={e=>setMessage(e.target.value)}/><p className="small-muted">Approval creates a response link for this volunteer. No email or text message will be sent.</p>{error&&<p className="error" role="alert">{error}</p>}
+ <div className="button-row">
+  <button className="primary" disabled={!!busy||!message.trim()} onClick={()=>void submitReview('approve')}>{busy==='approve'?'Approving…':'Approve invitation'}</button>
+  <button className="secondary" disabled={!!busy||!message.trim()} onClick={()=>void submitReview('draft')}>{busy==='draft'?'Saving…':'Keep as draft'}</button>
+ </div><ApprovalNote/></Dialog>}
  {cancel&&<Dialog title="Record a cancellation" onClose={()=>setCancel(null)}><p>Remove <strong>{cancel.name}</strong> from <strong>{cancel.shift.title}</strong>? Kind will flag the staffing gap and help you find a replacement.</p><div className="button-row"><button className="primary" disabled={!!busy} onClick={()=>void run('cancellation',async()=>{await api(`/shifts/${cancel.shift.id}/cancel-assignment`,{volunteer_id:cancel.id});setCancel(null);await reload();})}>Record cancellation</button><button className="secondary" disabled={!!busy} onClick={()=>setCancel(null)}>Keep assignment</button></div></Dialog>}
  </div>;
 }

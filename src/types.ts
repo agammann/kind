@@ -1,6 +1,6 @@
 export type Shift = {id:string;title:string;start:string;end:string;location:string;required:number;qualification:string;assigned:string[]};
 export type Volunteer = {id:string;name:string;qualifications:string[];opted_in:boolean;recent_contacts:number;availability:{start:string;end:string}[]};
-export type Invitation = {id:string;shift_id:string;volunteer_id:string;message:string;status:string;source:string;token?:string;created_at:string};
+export type Invitation = {id:string;shift_id:string;volunteer_id:string;message:string;revision?:number;status:string;source:string;token?:string;created_at:string};
 export type Activity = {id:string;title:string;detail:string;at:string;shift_id?:string};
 export type Trace = {tool:string;detail:string};
 export type Run = {id:string;at:string;shift_id:string;source:string;trace:Trace[];result:string};

@@ -299,9 +299,14 @@ class Store:
         eligible.sort(key=lambda v: (v['contacts'], v['name']))
         return {'eligible': eligible, 'excluded': excluded, 'shift': shift}
 
-    def draft(self, shift_id, volunteer_id, message, source='rules'):
+    @staticmethod
+    def _invitation_message(message):
         if not message.strip() or len(message) > 2000:
             raise WorkflowError('Invitation must contain 1–2,000 characters.', 422)
+        return message.strip()
+
+    def draft(self, shift_id, volunteer_id, message, source='rules'):
+        message = self._invitation_message(message)
         with self.transaction() as state:
             shift = self.find(state, 'shifts', shift_id)
             volunteer = self.find(state, 'volunteers', volunteer_id)
@@ -314,7 +319,8 @@ class Store:
                 'id': secrets.token_hex(12),
                 'shift_id': shift_id,
                 'volunteer_id': volunteer_id,
-                'message': message.strip(),
+                'message': message,
+                'revision': 0,
                 'status': 'draft',
                 'created_at': iso(utcnow()),
                 'source': source,
@@ -328,25 +334,40 @@ class Store:
             )
             return invitation
 
-    def approve(self, invitation_id, message):
-        if not message.strip() or len(message) > 2000:
-            raise WorkflowError('Invitation must contain 1–2,000 characters.', 422)
+    def _check_review(self, state, invitation, revision):
+        if invitation['status'] != 'draft':
+            raise WorkflowError('This invitation is no longer a draft.')
+        # Drafts prepared before editable drafts were introduced have revision zero.
+        if invitation.get('revision', 0) != revision:
+            raise WorkflowError('This draft changed. Close and reopen it to review the latest wording.')
+        shift = self.find(state, 'shifts', invitation['shift_id'])
+        volunteer = self.find(state, 'volunteers', invitation['volunteer_id'])
+        self._check_invitation(state, shift, volunteer)
+        return shift, volunteer
+
+    def save_draft(self, invitation_id, message, revision):
+        message = self._invitation_message(message)
+        with self.transaction() as state:
+            invitation = self.find(state, 'invitations', invitation_id)
+            self._check_review(state, invitation, revision)
+            if message != invitation['message']:
+                invitation.update(message=message, revision=revision + 1)
+            return invitation
+
+    def approve(self, invitation_id, message, revision=0):
+        message = self._invitation_message(message)
         with self.transaction() as state:
             invitation = self.find(state, 'invitations', invitation_id)
             if invitation['status'] == 'pending':
-                if message.strip() != invitation['message']:
+                if message != invitation['message']:
                     raise WorkflowError(
                         'This invitation was already approved with different text. Cancel it and prepare a new invitation to change the message.'
                     )
                 return invitation
-            if invitation['status'] != 'draft':
-                raise WorkflowError('Only a draft invitation can be approved.')
-            shift = self.find(state, 'shifts', invitation['shift_id'])
-            volunteer = self.find(state, 'volunteers', invitation['volunteer_id'])
-            self._check_invitation(state, shift, volunteer)
+            shift, volunteer = self._check_review(state, invitation, revision)
             invitation.update(
                 status='pending',
-                message=message.strip(),
+                message=message,
                 token=secrets.token_urlsafe(32),
                 approved_at=iso(utcnow()),
                 expires_at=shift['start'],

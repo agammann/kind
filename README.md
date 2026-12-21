@@ -86,7 +86,7 @@ For frontend development, keep the Python server running and use `pnpm dev` in a
 
 1. Keep **Saturday food distribution** selected, or select it if another shift is active.
 2. Keep **Rules mode · no AI calls** selected, then click **Prepare invitation**.
-3. Review/edit the invitation and click **Approve invitation**.
+3. Edit the invitation and click **Approve invitation**, or choose **Keep as draft** to save your wording without creating a link. Use **Review invitation** to reopen the saved draft and approve it when ready.
 4. Open **Response page**, then choose **I can help**.
 5. Return to the coordinator workspace. The shift is covered and Maya is on the roster.
 6. Use another open shift to try **Not this time**, then prepare an invitation for the next eligible person.

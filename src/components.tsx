@@ -16,6 +16,6 @@ export function ActivityList({items}:{items:Activity[]}){return <div className="
 export function Dialog({title,onClose,children}:{title:string;onClose:()=>void;children:ReactNode}){
  const ref=useRef<HTMLDialogElement>(null);
  useEffect(()=>{const element=ref.current!;element.showModal();return()=>element.close();},[]);
- return <dialog ref={ref} onCancel={onClose} aria-labelledby="dialog-title"><div className="dialog-head"><h2 id="dialog-title">{title}</h2><button className="icon-button" onClick={onClose} aria-label="Close dialog"><X/></button></div>{children}</dialog>;
+ return <dialog ref={ref} onCancel={e=>{e.preventDefault();onClose();}} aria-labelledby="dialog-title"><div className="dialog-head"><h2 id="dialog-title">{title}</h2><button className="icon-button" onClick={onClose} aria-label="Close dialog"><X/></button></div>{children}</dialog>;
 }
 export function ShiftTime({shift}:{shift:Omit<Shift,'id'|'required'|'assigned'>}){return <p className="muted">{dateLabel(shift.start,{weekday:'long',month:'long',day:'numeric'})} · {timeRange(shift.start,shift.end)}</p>;}
