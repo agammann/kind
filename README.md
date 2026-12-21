@@ -106,7 +106,7 @@ python -m uvicorn server.app:app --host 127.0.0.1 --port 8000 --no-access-log
 
 Select **Strands + Amazon Bedrock** in the preparation panel. Each run has a five-model-call ceiling and an explicit 900-token output limit per call. Live calls incur Bedrock usage charges. The agent can inspect candidates and stage an invitation, but cannot approve, send, or assign a volunteer. The UI reports provider failures instead of silently substituting rules mode.
 
-**Verification boundary:** an initial local tool loop was tested through AWS Core without exporting credentials. The deployed Lambda worker now uses its own scoped IAM role and has completed the actual live workflow through the HTTPS API, independently of Codex. The local preview still defaults to rules mode unless an authorized SDK session is configured. See [verification](docs/verification.md).
+**Verification boundary:** an initial local tool loop was tested through AWS Core without exporting credentials. The deployed Lambda worker now uses its own scoped IAM role and has completed the actual live workflow through the HTTPS API, independently of Codex. The dashboard starts in rules mode even when AWS credentials are available. See [verification](docs/verification.md).
 
 ## Tests
 
@@ -116,7 +116,7 @@ python -m pytest -q
 pnpm build
 ```
 
-The test requirements include Moto, which exercises the DynamoDB store locally without an AWS account. The constraints file keeps the shared dependencies at the verified versions. The tests cover persistent state, approval boundaries, eligibility changes, contact limits, declines, concurrent acceptance, repeat requests, assignment conflicts, expiration, revocation, gap detection, API authorization, and cross-site request rejection. A SQLite-only case is skipped because it checks DynamoDB conditional writes.
+The test requirements include Moto, which exercises the DynamoDB store locally without an AWS account. The constraints file keeps the shared dependencies at the verified versions. The tests cover persistent state, approval boundaries, eligibility changes, contact limits, declines, concurrent acceptance, repeat requests, assignment conflicts, expiration, revocation, gap detection, API authorization, and cross-site request rejection. The stale-snapshot test runs on DynamoDB through Moto and skips SQLite because it checks DynamoDB conditional writes.
 
 ## Architecture and limits
 
