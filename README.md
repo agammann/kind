@@ -1,6 +1,6 @@
 # Kind
 
-**Keep volunteer shifts covered, so coordinators can focus on their community.**
+The fictional Saturday food distribution shift has **one volunteer for two places**. A coordinator approves Maya Chen’s invitation. When she accepts, [the roster shows 2 of 2 places filled](docs/verification.md#earlier-local-and-live-model-checks).
 
 ## Try rules mode with Python only
 
