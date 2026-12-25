@@ -158,7 +158,9 @@ footer { flex-wrap: wrap; padding: 24px 2px; gap: 8px }
 </header>
 <main>
   <div class="banner">
-    <h1>Saturday food distribution</h1>
+    <h1 id="shiftTitle">Saturday food distribution</h1>
+    <label>Practice shift <select id="shift"><option value="saturday">Saturday food distribution</option><option value="sunday">Sunday food sorting</option></select></label>
+    <p id="availability" class="hint"></p>
     <div class="facts">
       <span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>
@@ -227,29 +229,29 @@ footer { flex-wrap: wrap; padding: 24px 2px; gap: 8px }
 "use strict";
 const el = id => document.getElementById(id);
 // Match seed_state's next Saturday in UTC and convert both times to Pacific.
-const start = new Date();
-start.setUTCDate(start.getUTCDate() + ((6 - start.getUTCDay() + 7) % 7 || 7));
-start.setUTCHours(16, 0, 0, 0);
-const end = new Date(start.getTime() + 3 * 3600000);
+let day, from, to, shiftName, people;
 const local = (date, options) => new Intl.DateTimeFormat("en-US", {
   timeZone: "America/Los_Angeles", ...options
 }).format(date);
-const day = local(start, { month: "long", day: "2-digit" });
 const clock = { hour: "2-digit", minute: "2-digit" };
-const from = local(start, clock);
-const to = local(end, { ...clock, timeZoneName: "short" });
-el("when").textContent = day + " · " + from + " – " + to;
-
-// Only these two volunteers are eligible in the fresh rules fixture.
-const people = ["Maya Chen", "Jordan Ellis"];
+function chooseShift() {
+ const sunday=el('shift').value==='sunday'; const weekday=sunday?0:6;
+ const start = new Date(); start.setUTCDate(start.getUTCDate()+((weekday-start.getUTCDay()+7)%7||7)); start.setUTCHours(sunday?19:16,0,0,0);
+ const end = new Date(start.getTime()+3*3600000);
+ day=local(start,{weekday:'long',month:'long',day:'2-digit'}); from=local(start,clock); to=local(end,{...clock,timeZoneName:'short'});
+ shiftName=sunday?'Sunday food sorting':'Saturday food distribution'; people=sunday?['Jordan Ellis']:['Maya Chen','Jordan Ellis'];
+ el('shiftTitle').textContent=shiftName; el('when').textContent=day+' · '+from+' – '+to;
+ el('availability').textContent=sunday?'Maya cannot cover the full Sunday shift. Jordan is the only eligible candidate.':'Maya and Jordan can both cover the full Saturday shift.';
+ prepare(0);
+}
 let person, state;
 function prepare(index) {
   person = people[index];
   const first = person.split(" ")[0];
   el("name").textContent = person;
   el("initials").textContent = person.split(" ").map(word => word[0]).join("");
-  el("draft").value = "Hi " + first + ", would you be available to help with Saturday food distribution "
-    + "on Saturday, " + day + " from " + from + " to " + to + " at Riverbend Community Pantry? "
+  el("draft").value = "Hi " + first + ", would you be available to help with " + shiftName.toLowerCase() + " "
+    + "on " + day + " from " + from + " to " + to + " at Riverbend Community Pantry? "
     + "Please accept only if the full shift works for you. It's completely fine to decline. "
     + "Thank you for supporting our community!";
   show("draft");
@@ -260,7 +262,7 @@ function show(step) {
   const draft = state === "draft";
   const pending = state === "pending";
   const filled = state === "accepted";
-  const again = state === "declined" && person === people[0];
+  const again = state === "declined" && people.length>1 && person === people[0];
   el("roster").classList.toggle("covered", filled);
   el("coverage").textContent = filled ? "2/2 filled" : "1/2 filled";
   el("avatar").className = filled ? "avatar invitee" : "avatar open";
@@ -310,11 +312,12 @@ function respond(decision) {
 el("accept").onclick = () => respond("accepted");
 el("decline").onclick = () => respond("declined");
 el("next").onclick = () => {
-  if (state === "declined" && person === people[0]) prepare(1);
+  if (state === "declined" && people.length>1 && person === people[0]) prepare(1);
   el("stage").focus();
 };
-el("reset").onclick = () => prepare(0);
-prepare(0);
+el("shift").onchange=chooseShift;
+el("reset").onclick = () => { el("shift").value="saturday"; chooseShift(); };
+chooseShift();
 </script>
 </body>
 </html>
